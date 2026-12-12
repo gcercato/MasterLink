@@ -16,6 +16,11 @@ Ableton master → MasterLink plugin (AU/VST3) → relay server → browser play
 **On a Mac, no Terminal needed:** install Node.js (LTS) from nodejs.org once, then double-click
 `Start MasterLink Relay.command` in this folder. Keep the window open while you stream.
 
+The launcher also opens a free public link through a Cloudflare quick tunnel (no account needed), so clients
+anywhere can listen. The plugin's **Copy link** picks up that public address by itself. The address changes each time
+you start the launcher, and the audio goes out through your own internet connection.
+Only the plugin on your own Mac can stream into the relay: sources arriving through the tunnel are refused.
+
 **From a terminal** (Node.js 18 or newer):
 
 ```bash
@@ -34,6 +39,7 @@ You should hear a steady 220 Hz tone on the left and a slow sweep on the right.
 |---|---|
 | `PORT` | HTTP/WebSocket port (default 8080) |
 | `MASTERLINK_SOURCE_KEY` | If set, only sources that know this key can stream into the relay |
+| `MASTERLINK_TUNNEL` | `1` starts a Cloudflare quick tunnel (`relay/bin/cloudflared`) and reports its public URL to the plugin |
 
 ## The plugin
 

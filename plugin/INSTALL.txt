@@ -13,5 +13,9 @@ MasterLink for macOS (Apple Silicon and Intel)
 3. In Ableton Live: Settings > Plug-Ins > turn on "Use Audio Units v2" and/or
    "Use VST3 Plug-in System Folders", then Rescan.
 
-4. Put MasterLink as the LAST device on your Master track. Set the relay server,
-   press "Start streaming", then "Copy link" and send the link to your client.
+4. Double-click "Start MasterLink Relay.command" in your MasterLink folder and
+   keep that window open.
+
+5. Put MasterLink as the LAST device on your Master track (relay server:
+   http://localhost:8080), press "Start streaming", wait for the green dot,
+   then "Copy link" and send the link to your client.

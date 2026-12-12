@@ -12,6 +12,7 @@ const http = require("http");
 const fs = require("fs");
 const path = require("path");
 const crypto = require("crypto");
+const { spawn } = require("child_process");
 const { WebSocketServer } = require("ws");
 
 const PORT = Number(process.env.PORT || 8080);
@@ -21,6 +22,9 @@ const PUBLIC_DIR = path.join(__dirname, "public");
 const ROOM_RE = /^[A-Za-z0-9_-]{4,64}$/;
 // Drop a listener whose socket backs up more than this (bytes): it can't keep up.
 const MAX_LISTENER_BUFFER = 8 * 1024 * 1024;
+
+// Public address of this relay, when a Cloudflare quick tunnel is running (MASTERLINK_TUNNEL=1).
+let publicUrl = process.env.MASTERLINK_PUBLIC_URL || "";
 
 /** @type {Map<string, {source: any, hello: string|null, listeners: Set<any>}>} */
 const rooms = new Map();
@@ -44,7 +48,8 @@ function broadcastStatus(id) {
   if (!r) return;
   const msg = JSON.stringify({ type: "status", live: !!r.hello, listeners: r.listeners.size });
   for (const l of r.listeners) if (l.readyState === 1) l.send(msg);
-  if (r.source && r.source.readyState === 1) r.source.send(msg);
+  if (r.source && r.source.readyState === 1)
+    r.source.send(JSON.stringify({ type: "status", live: !!r.hello, listeners: r.listeners.size, publicUrl }));
 }
 
 function safeEqual(a, b) {
@@ -61,6 +66,11 @@ const server = http.createServer((req, res) => {
   if (url.pathname === "/" ) file = "index.html";
   else if (url.pathname.startsWith("/listen/")) file = "player.html";
   else if (url.pathname === "/healthz") { res.end("ok"); return; }
+  else if (url.pathname === "/api/info") {
+    res.writeHead(200, { "Content-Type": "application/json" });
+    res.end(JSON.stringify({ publicUrl }));
+    return;
+  }
   else file = url.pathname.slice(1);
 
   const full = path.join(PUBLIC_DIR, path.normalize(file));
@@ -82,6 +92,11 @@ wss.on("connection", (ws, req) => {
   const r = room(id);
 
   if (role === "source") {
+    // Through the tunnel, Cloudflare adds cf-connecting-ip. Only the plugin on this
+    // Mac (a direct local connection) may stream, unless a source key is configured.
+    if (req.headers["cf-connecting-ip"] && !SOURCE_KEY) {
+      ws.close(4004, "sources must connect locally"); cleanup(id); return;
+    }
     if (SOURCE_KEY && !safeEqual(url.searchParams.get("key") || "", SOURCE_KEY)) {
       ws.close(4001, "bad source key"); cleanup(id); return;
     }
@@ -150,4 +165,44 @@ setInterval(() => {
 }, 15000);
 wss.on("connection", (ws) => { ws.isAlive = true; ws.on("pong", () => (ws.isAlive = true)); });
 
-server.listen(PORT, () => console.log(`MasterLink relay on http://localhost:${PORT}`));
+function notifySourcesOfPublicUrl() {
+  for (const id of rooms.keys()) broadcastStatus(id);
+}
+
+// Cloudflare quick tunnel: gives this relay a free public https address.
+function startTunnel() {
+  const bin = process.env.MASTERLINK_CLOUDFLARED || path.join(__dirname, "bin", "cloudflared");
+  const cf = spawn(bin, ["tunnel", "--no-autoupdate", "--url", `http://localhost:${PORT}`], { stdio: ["ignore", "pipe", "pipe"] });
+  const onData = (buf) => {
+    const m = buf.toString().match(/https:\/\/[a-z0-9-]+\.trycloudflare\.com/);
+    if (m && m[0] !== publicUrl) {
+      publicUrl = m[0];
+      console.log(`\n  Public link is ready: ${publicUrl}\n  (the plugin's "Copy link" now gives your client this address)\n`);
+      notifySourcesOfPublicUrl();
+    }
+  };
+  cf.stdout.on("data", onData);
+  cf.stderr.on("data", onData);
+  cf.on("error", (e) => console.error("Could not start cloudflared:", e.message));
+  cf.on("exit", (code) => {
+    if (shuttingDown) return;
+    console.log(`Tunnel stopped (code ${code}), restarting in 5 s...`);
+    publicUrl = "";
+    notifySourcesOfPublicUrl();
+    setTimeout(startTunnel, 5000);
+  });
+  tunnelProcess = cf;
+}
+let tunnelProcess = null;
+let shuttingDown = false;
+for (const sig of ["SIGINT", "SIGTERM", "SIGHUP"]) {
+  process.on(sig, () => { shuttingDown = true; if (tunnelProcess) tunnelProcess.kill(); process.exit(0); });
+}
+
+server.listen(PORT, () => {
+  console.log(`MasterLink relay on http://localhost:${PORT}`);
+  if (process.env.MASTERLINK_TUNNEL === "1") {
+    console.log("Starting the public link (Cloudflare tunnel)...");
+    startTunnel();
+  }
+});

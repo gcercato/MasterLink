@@ -33,7 +33,8 @@ public:
     int getListenerCount() const noexcept { return status->listeners; }
     juce::String getStatusMessage() const;
 
-    /** The link a client opens in Chrome. */
+    /** The link a client opens in Chrome. Uses the relay's public (tunnel)
+        address when it reports one, otherwise the relay server address. */
     juce::String getListenUrl() const;
 
     // ---- audio thread
@@ -56,6 +57,7 @@ private:
         std::atomic<int> listeners { 0 };
         juce::CriticalSection lock;
         juce::String message;
+        juce::String publicUrl; // set when the relay has a public tunnel address
     };
     std::shared_ptr<Status> status = std::make_shared<Status>();
 

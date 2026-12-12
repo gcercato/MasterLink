@@ -158,6 +158,9 @@ void MasterLinkEditor::timerCallback()
         meter[ch] = juce::jmax (peak, meter[ch] * 0.85f);
     }
 
+    if (linkLabel.getText() != engine.getListenUrl())
+        refreshLink();
+
     if (copiedTicks > 0 && --copiedTicks == 0)
         copyButton.setButtonText ("Copy link");
 

@@ -78,6 +78,14 @@ juce::String StreamEngine::toWebSocketUrl (const juce::String& relayUrl)
 juce::String StreamEngine::getListenUrl() const
 {
     const auto s = getSettings();
+    juce::String publicUrl;
+    {
+        const juce::ScopedLock sl (status->lock);
+        publicUrl = status->publicUrl;
+    }
+    if (publicUrl.isNotEmpty() && status->state == State::live)
+        return trimSlash (publicUrl) + "/listen/" + s.sessionId;
+
     auto u = trimSlash (s.relayUrl);
     if (u.startsWithIgnoreCase ("wss://")) u = "https://" + u.substring (6);
     else if (u.startsWithIgnoreCase ("ws://")) u = "http://" + u.substring (5);
@@ -165,7 +173,13 @@ bool StreamEngine::connectAndSayHello()
         {
             const auto msg = juce::JSON::parse (text);
             if (msg["type"].toString() == "status")
+            {
                 st->listeners = (int) msg["listeners"];
+                const auto tunnelUrl = msg["publicUrl"].toString();
+                // Only accept a Cloudflare quick-tunnel or https address.
+                const juce::ScopedLock sl (st->lock);
+                st->publicUrl = tunnelUrl.startsWith ("https://") ? tunnelUrl : juce::String();
+            }
         }
     };
 

@@ -42,8 +42,8 @@ int main (int argc, char* argv[])
         if ((int) elapsed != lastPrint)
         {
             lastPrint = (int) elapsed;
-            std::printf ("t=%ds state=%d listeners=%d msg=%s\n", lastPrint, (int) engine.getState(),
-                         engine.getListenerCount(), engine.getStatusMessage().toRawUTF8());
+            std::printf ("t=%ds state=%d listeners=%d link=%s msg=%s\n", lastPrint, (int) engine.getState(),
+                         engine.getListenerCount(), engine.getListenUrl().toRawUTF8(), engine.getStatusMessage().toRawUTF8());
             std::fflush (stdout);
         }
         juce::Thread::sleep (5);

@@ -13,7 +13,10 @@ Ableton master → MasterLink plugin (AU/VST3) → relay server → browser play
 
 ## Try the relay and player
 
-Needs Node.js 18 or newer.
+**On a Mac, no Terminal needed:** install Node.js (LTS) from nodejs.org once, then double-click
+`Start MasterLink Relay.command` in this folder. Keep the window open while you stream.
+
+**From a terminal** (Node.js 18 or newer):
 
 ```bash
 cd relay

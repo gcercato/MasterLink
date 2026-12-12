@@ -9,7 +9,7 @@ Ableton master → MasterLink plugin (AU/VST3) → relay server → browser play
 | Part | Folder | Status |
 |---|---|---|
 | Relay server + web player | `relay/` | Working (PCM 24-bit) |
-| Plugin (JUCE, AU + VST3, macOS) | `plugin/` | Next |
+| Plugin (JUCE, AU + VST3, macOS) | `plugin/` | Working (PCM 24-bit), built by GitHub Actions |
 
 ## Try the relay and player
 
@@ -31,6 +31,34 @@ You should hear a steady 220 Hz tone on the left and a slow sweep on the right.
 |---|---|
 | `PORT` | HTTP/WebSocket port (default 8080) |
 | `MASTERLINK_SOURCE_KEY` | If set, only sources that know this key can stream into the relay |
+
+## The plugin
+
+Download the latest Mac build from the repo's **Actions** tab (workflow "Build macOS plugin", artifact `MasterLink-macOS`)
+and follow `INSTALL.txt` inside it.
+
+In the plugin window:
+
+- **Relay server**: where the relay runs, e.g. `http://localhost:8080` while testing, or your hosted `https://...` address.
+- **Session**: the ID in the listen link. **New** makes a fresh one.
+- **Password**: optional. Listeners must type it to hear the stream.
+- **Relay key**: only if the relay was started with `MASTERLINK_SOURCE_KEY`.
+- **Start streaming**, then **Copy link** and send it to your client.
+
+Your audio passes through the plugin unchanged; streaming happens on a background thread.
+
+### Build it yourself (macOS)
+
+Needs Xcode command line tools and CMake 3.22+.
+
+```bash
+cmake -S plugin -B build -DCMAKE_BUILD_TYPE=Release -DCMAKE_OSX_ARCHITECTURES="arm64;x86_64"
+cmake --build build --config Release -j 8
+# plugins end up in build/MasterLink_artefacts/Release/{AU,VST3}
+```
+
+`masterlink_streamtest` (built alongside) streams a test tone through the same engine:
+`build/masterlink_streamtest_artefacts/Release/masterlink_streamtest http://localhost:8080 test1234 30`
 
 ## Protocol
 

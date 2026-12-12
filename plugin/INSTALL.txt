@@ -1,0 +1,17 @@
+MasterLink for macOS (Apple Silicon and Intel)
+
+1. Copy the plugins:
+   MasterLink.component  ->  ~/Library/Audio/Plug-Ins/Components/
+   MasterLink.vst3       ->  ~/Library/Audio/Plug-Ins/VST3/
+
+2. These builds aren't notarized by Apple, so macOS blocks plugins downloaded
+   from the internet. In Terminal, run once:
+
+   xattr -dr com.apple.quarantine ~/Library/Audio/Plug-Ins/Components/MasterLink.component
+   xattr -dr com.apple.quarantine ~/Library/Audio/Plug-Ins/VST3/MasterLink.vst3
+
+3. In Ableton Live: Settings > Plug-Ins > turn on "Use Audio Units v2" and/or
+   "Use VST3 Plug-in System Folders", then Rescan.
+
+4. Put MasterLink as the LAST device on your Master track. Set the relay server,
+   press "Start streaming", then "Copy link" and send the link to your client.

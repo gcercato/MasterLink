@@ -1,0 +1,16 @@
+{
+  "name": "masterlink-relay",
+  "version": "1.0.0",
+  "description": "MasterLink relay server and web player",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js",
+    "tone": "node tools/tone-source.js"
+  },
+  "author": "",
+  "license": "ISC",
+  "dependencies": {
+    "ws": "^8.23.2"
+  },
+  "private": true
+}
